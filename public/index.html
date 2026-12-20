@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Activities · Garmin</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #efece6;
+        --paper: #fbfaf7;
+        --ink: #1c1915;
+        --muted: #6d675e;
+        --line: #e3ddd3;
+        --accent: #0f6e56;
+        --accent-soft: #e7f3ee;
+        --danger-bg: #fdecea;
+        --danger: #8d2b24;
+        --shadow: 0 16px 40px rgba(48, 38, 22, 0.06);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(900px 320px at 0% -10%, #e7f3ee, transparent 55%),
+          var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, sans-serif;
+        line-height: 1.4;
+      }
+
+      main {
+        width: min(1120px, calc(100% - 2rem));
+        margin: 0 auto;
+        padding: 2.5rem 0 4rem;
+      }
+
+      .eyebrow {
+        margin: 0 0 0.35rem;
+        color: var(--accent);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: Palatino, "Palatino Linotype", Georgia, serif;
+        font-size: clamp(2.4rem, 5vw, 3.6rem);
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        line-height: 0.95;
+      }
+
+      .lede {
+        max-width: 38rem;
+        margin: 0.8rem 0 0;
+        color: var(--muted);
+      }
+
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin: 1.75rem 0 1.25rem;
+      }
+
+      .stat {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 0.9rem 1rem;
+        box-shadow: var(--shadow);
+      }
+
+      .stat span {
+        display: block;
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .stat strong {
+        display: block;
+        margin-top: 0.2rem;
+        font-size: 1.45rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 650;
+        letter-spacing: -0.03em;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
+      }
+
+      input, select, button {
+        font: inherit;
+        color: inherit;
+      }
+
+      input, select {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.7rem 1rem;
+      }
+
+      input { flex: 1; min-width: 12rem; }
+      select { max-width: 16rem; }
+      #route { max-width: 24rem; }
+
+      input:focus, select:focus, button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .banner {
+        margin: 1rem 0;
+        padding: 0.9rem 1rem;
+        border-radius: 12px;
+        background: var(--danger-bg);
+        color: var(--danger);
+      }
+
+      .banner[hidden],
+      .columns[hidden],
+      .list[hidden] { display: none; }
+
+      .list {
+        margin-top: 0.75rem;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .columns,
+      .activity {
+        display: grid;
+        grid-template-columns: 10.5rem minmax(9rem, 1.2fr) 4.6rem repeat(6, minmax(3.2rem, 0.62fr));
+        gap: 0.75rem 1rem;
+        align-items: center;
+        padding: 0.85rem 1.1rem;
+      }
+
+      .columns {
+        color: var(--muted);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .columns button {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        padding: 0;
+        color: inherit;
+        font: inherit;
+        font-weight: inherit;
+        letter-spacing: inherit;
+        text-align: left;
+        text-transform: inherit;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .columns button::after {
+        content: " ↕";
+        letter-spacing: 0;
+        opacity: 0.45;
+      }
+
+      .columns button.sorted { color: var(--ink); }
+
+      .columns button.sorted[data-direction="asc"]::after { content: " ↑"; opacity: 1; }
+      .columns button.sorted[data-direction="desc"]::after { content: " ↓"; opacity: 1; }
+
+      .activity + .activity { border-top: 1px solid var(--line); }
+
+      .activity { cursor: pointer; }
+      .activity:hover { background: #f7f4ee; }
+
+      .activity.marked { background: #f8e7b0; }
+      .activity.marked:hover { background: #f3dc96; }
+
+      .activity:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+
+      .name {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 650;
+      }
+
+      .type {
+        display: inline-block;
+        margin-top: 0.2rem;
+        padding: 0.12rem 0.45rem;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 0.75rem;
+        font-weight: 650;
+      }
+
+      .metric {
+        font-variant-numeric: tabular-nums;
+        font-weight: 650;
+      }
+
+      .metric small {
+        display: none;
+        color: var(--muted);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .route {
+        width: 72px;
+        height: 48px;
+        color: var(--muted);
+        font-weight: 650;
+      }
+
+      .route svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .route polyline {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2.2px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+      }
+
+      .route-pending {
+        border-radius: 8px;
+        background: #e7e1d6;
+      }
+
+      .empty, .footer, .status {
+        color: var(--muted);
+      }
+
+      .empty {
+        margin: 0;
+        padding: 2rem 1.1rem;
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 0.9rem;
+      }
+
+      button {
+        border: 1px solid var(--line);
+        background: var(--paper);
+        border-radius: 999px;
+        padding: 0.65rem 1rem;
+        cursor: pointer;
+      }
+
+      button:hover { border-color: var(--accent); color: var(--accent); }
+      button[hidden] { display: none; }
+
+      .footer {
+        margin: 1.5rem 0 0;
+        font-size: 0.85rem;
+      }
+
+      @media (max-width: 900px) {
+        .summary { grid-template-columns: 1fr 1fr; }
+        .controls { flex-direction: column; }
+        select { max-width: none; }
+        .columns {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.4rem;
+          border-bottom: 0;
+          padding: 0.85rem 1rem 0.35rem;
+        }
+        .columns button {
+          border: 1px solid var(--line);
+          border-radius: 999px;
+          background: var(--bg);
+          padding: 0.4rem 0.7rem;
+        }
+        .activity {
+          grid-template-columns: 1fr 1fr;
+          gap: 0.7rem 1rem;
+        }
+        .when, .title { grid-column: 1 / -1; }
+        .route { grid-column: 1 / -1; width: min(100%, 220px); height: 64px; }
+        .route:not(:has(svg)) { width: auto; height: auto; }
+        .metric small { display: block; margin-bottom: 0.1rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">Garmin Connect</p>
+      <h1>Activities</h1>
+      <p class="lede">Your recorded workouts, newest first. Distance, time, pace, heart rate, elevation, calories, and the GPS route come straight from Garmin.</p>
+
+      <section class="summary" aria-label="Totals for the activities in this list">
+        <div class="stat"><span>Activities</span><strong id="stat-count">—</strong></div>
+        <div class="stat"><span>Distance</span><strong id="stat-distance">—</strong></div>
+        <div class="stat"><span>Time</span><strong id="stat-time">—</strong></div>
+        <div class="stat"><span>Calories</span><strong id="stat-calories">—</strong></div>
+      </section>
+
+      <div class="controls">
+        <input id="search" type="search" placeholder="Search by name" autocomplete="off" />
+        <select id="type" aria-label="Activity type">
+          <option value="">All types</option>
+        </select>
+        <select id="route" aria-label="Route">
+          <option value="">All routes</option>
+        </select>
+      </div>
+
+      <div id="banner" class="banner" role="alert" hidden></div>
+
+      <div id="list-card" class="list">
+        <div id="columns" class="columns" role="group" aria-label="Sort activities">
+          <button type="button" data-sort="when">When</button>
+          <button type="button" data-sort="activity">Activity</button>
+          <button type="button" data-sort="route">Route</button>
+          <button type="button" data-sort="distance">Distance</button>
+          <button type="button" data-sort="time">Time</button>
+          <button type="button" data-sort="pace">Pace</button>
+          <button type="button" data-sort="hr">Avg HR</button>
+          <button type="button" data-sort="elev">Elev</button>
+          <button type="button" data-sort="cal">Cal</button>
+        </div>
+        <div id="list"></div>
+      </div>
+
+      <div class="status-row">
+        <p id="status" class="status" aria-live="polite">Loading activities…</p>
+        <button id="more" type="button" hidden>Load more</button>
+      </div>
+      <p class="footer">The API key stays in the <code>.env</code> file on this computer. This page only asks the local server for activities.</p>
+    </main>
+
+    <script>
+      const PAGE_SIZE = 100;
+      const AUTO_CAP = 5000;
+
+      const list = document.querySelector("#list");
+      const status = document.querySelector("#status");
+      const banner = document.querySelector("#banner");
+      const more = document.querySelector("#more");
+      const search = document.querySelector("#search");
+      const typeSelect = document.querySelector("#type");
+      const routeSelect = document.querySelector("#route");
+      const statCount = document.querySelector("#stat-count");
+      const statDistance = document.querySelector("#stat-distance");
+      const statTime = document.querySelector("#stat-time");
+      const statCalories = document.querySelector("#stat-calories");
+
+      const activities = [];
+      const marked = new Set();
+      const routeCache = new Map();
+      const routeQueued = new Set();
+      const routeWaiters = [];
+      let routeActive = 0;
+      let nextStart = 0;
+      let done = false;
+      let loading = false;
+      let typeSignature = "";
+      let routeSignature = "";
+      const sortState = { key: "", direction: "asc" };
+
+      document.querySelector("#columns").addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-sort]");
+        if (!button) return;
+        const key = button.dataset.sort;
+        if (sortState.key === key) {
+          sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+        } else {
+          sortState.key = key;
+          sortState.direction = "asc";
+        }
+        render();
+      });
+
+      search.addEventListener("input", render);
+      typeSelect.addEventListener("change", render);
+      routeSelect.addEventListener("change", render);
+      more.addEventListener("click", () => loadRemaining());
+
+      function typeKey(activity) {
+        const type = activity.activityType;
+        if (!type) return "other";
+        if (typeof type === "string") return type;
+        return type.typeKey || "other";
+      }
+
+      function typeLabel(key) {
+        return key
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, (letter) => letter.toUpperCase());
+      }
+
+      function formatWhen(value) {
+        if (!value) return "—";
+        const date = new Date(String(value).replace(" ", "T"));
+        if (Number.isNaN(date.getTime())) return String(value);
+        return new Intl.DateTimeFormat(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        }).format(date);
+      }
+
+      function formatDistance(meters) {
+        if (meters == null || meters <= 0) return "—";
+        if (meters < 1000) return `${Math.round(meters)} m`;
+        return `${(meters / 1000).toFixed(2)} km`;
+      }
+
+      function formatDuration(seconds) {
+        if (seconds == null || seconds <= 0) return "—";
+        const total = Math.round(seconds);
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        const secs = total % 60;
+        if (hours > 0) {
+          return `${hours}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+        }
+        return `${minutes}:${String(secs).padStart(2, "0")}`;
+      }
+
+      function formatPace(activity) {
+        const speed = activity.averageSpeed;
+        if (!speed || speed <= 0) return "—";
+        const key = typeKey(activity);
+        if (/swim/.test(key)) {
+          const total = Math.round(100 / speed);
+          return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")} /100m`;
+        }
+        if (/cycl|bik|ride|row|kayak|paddle|ski|snowboard|sail|wheelchair/.test(key)) {
+          return `${(speed * 3.6).toFixed(1)} km/h`;
+        }
+        const total = Math.round(1000 / speed);
+        return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")} /km`;
+      }
+
+      function paceSortValue(activity) {
+        const speed = activity.averageSpeed;
+        if (!speed || speed <= 0) return null;
+        return 1000 / speed;
+      }
+
+      function sortValue(activity, key) {
+        if (key === "when") {
+          const raw = activity.startTimeLocal || activity.startTimeGMT;
+          const time = raw ? new Date(String(raw).replace(" ", "T")).getTime() : NaN;
+          return Number.isNaN(time) ? null : time;
+        }
+        if (key === "activity") return activity.activityName || null;
+        if (key === "route") {
+          if (!routeIdentity(activity)) return null;
+          return activity.locationName || activity.activityName || "Unnamed route";
+        }
+        if (key === "distance") return activity.distance > 0 ? activity.distance : null;
+        if (key === "time") return activity.duration > 0 ? activity.duration : null;
+        if (key === "pace") return paceSortValue(activity);
+        if (key === "hr") return activity.averageHR > 0 ? activity.averageHR : null;
+        if (key === "elev") return activity.elevationGain == null ? null : activity.elevationGain;
+        if (key === "cal") return activity.calories > 0 ? activity.calories : null;
+        return null;
+      }
+
+      function sortActivities(items) {
+        if (!sortState.key) return;
+        const direction = sortState.direction === "desc" ? -1 : 1;
+        items.sort((leftActivity, rightActivity) => {
+          const left = sortValue(leftActivity, sortState.key);
+          const right = sortValue(rightActivity, sortState.key);
+          const leftMissing = left == null || left === "" || (typeof left === "number" && Number.isNaN(left));
+          const rightMissing = right == null || right === "" || (typeof right === "number" && Number.isNaN(right));
+          if (leftMissing && rightMissing) return 0;
+          if (leftMissing) return 1;
+          if (rightMissing) return -1;
+          if (typeof left === "string" || typeof right === "string") {
+            return String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: "base" }) * direction;
+          }
+          return (left - right) * direction;
+        });
+      }
+
+      function syncSortButtons() {
+        for (const button of document.querySelectorAll("#columns button")) {
+          const active = button.dataset.sort === sortState.key;
+          button.classList.toggle("sorted", active);
+          button.dataset.direction = active ? sortState.direction : "";
+          const name = button.textContent;
+          button.setAttribute(
+            "aria-label",
+            active
+              ? `${name}, sorted ${sortState.direction === "asc" ? "ascending" : "descending"}. Activate to reverse.`
+              : `Sort by ${name} ascending`,
+          );
+        }
+      }
+
+      function formatHeartRate(value) {
+        if (value == null || value <= 0) return "—";
+        return `${Math.round(value)}`;
+      }
+
+      function formatElevation(meters) {
+        if (meters == null) return "—";
+        const rounded = Math.round(meters);
+        return rounded > 0 ? `+${rounded} m` : `${rounded} m`;
+      }
+
+      function formatCalories(value) {
+        if (value == null || value <= 0) return "—";
+        return Math.round(value).toLocaleString();
+      }
+
+      function formatTotalDistance(meters) {
+        const km = meters / 1000;
+        return `${(km >= 100 ? km.toFixed(0) : km.toFixed(1))} km`;
+      }
+
+      function formatTotalDuration(seconds) {
+        const total = Math.round(seconds || 0);
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        return hours > 0 ? `${hours} h ${minutes} m` : `${minutes} m`;
+      }
+
+      function routeIdentity(activity) {
+        if (activity.startLatitude == null || activity.startLongitude == null) return "";
+        const cell = (value) => Math.round(value / 0.003);
+        const distance = activity.distance ? Math.round(activity.distance / 300) : 0;
+        return `${cell(activity.startLatitude)}:${cell(activity.startLongitude)}:${distance}`;
+      }
+
+      function routeOptionLabel(info) {
+        let name = "Unnamed route";
+        let bestCount = -1;
+        for (const [place, count] of info.names) {
+          if (count > bestCount) {
+            name = place;
+            bestCount = count;
+          }
+        }
+        const kilometers = info.count ? info.distance / info.count / 1000 : 0;
+        return `${name} · ${kilometers.toFixed(kilometers >= 100 ? 0 : 1)} km`;
+      }
+
+      function visibleActivities() {
+        const query = search.value.trim().toLowerCase();
+        const type = typeSelect.value;
+        const route = routeSelect.value;
+        return activities.filter((activity) => {
+          const identity = routeIdentity(activity);
+          if (type && typeKey(activity) !== type) return false;
+          if (route === "none" && identity) return false;
+          if (route === "gps" && !identity) return false;
+          if (route && route !== "gps" && route !== "none" && identity !== route) return false;
+          if (!query) return true;
+          return String(activity.activityName || "").toLowerCase().includes(query);
+        });
+      }
+
+      function syncTypeOptions() {
+        const counts = new Map();
+        for (const activity of activities) {
+          const key = typeKey(activity);
+          counts.set(key, (counts.get(key) || 0) + 1);
+        }
+        const keys = [...counts.keys()].sort((a, b) => a.localeCompare(b));
+        const signature = keys.map((key) => `${key}:${counts.get(key)}`).join("|");
+        if (signature === typeSignature) return;
+        const current = typeSelect.value;
+        typeSelect.replaceChildren(new Option(`All types (${activities.length})`, ""));
+        for (const key of keys) {
+          typeSelect.append(new Option(`${typeLabel(key)} (${counts.get(key)})`, key));
+        }
+        typeSelect.value = current && keys.includes(current) ? current : "";
+        typeSignature = keys.map((key) => `${key}:${counts.get(key)}`).join("|");
+      }
+
+      function syncRouteOptions() {
+        const groups = new Map();
+        let withRoute = 0;
+        for (const activity of activities) {
+          const key = routeIdentity(activity);
+          if (!key) continue;
+          withRoute += 1;
+          const group = groups.get(key) || { count: 0, distance: 0, names: new Map() };
+          group.count += 1;
+          group.distance += activity.distance || 0;
+          const place = activity.locationName || activity.activityName || "Unnamed route";
+          group.names.set(place, (group.names.get(place) || 0) + 1);
+          groups.set(key, group);
+        }
+
+        const repeated = [...groups.entries()]
+          .filter(([, group]) => group.count >= 2)
+          .sort((a, b) => b[1].count - a[1].count || routeOptionLabel(a[1]).localeCompare(routeOptionLabel(b[1])));
+        const signature = `${withRoute}|${activities.length}|${repeated.map(([key, group]) => `${key}:${group.count}`).join("|")}`;
+        if (signature === routeSignature) return;
+
+        const current = routeSelect.value;
+        routeSelect.replaceChildren(
+          new Option(`All routes (${activities.length})`, ""),
+          new Option(`With a route (${withRoute})`, "gps"),
+          new Option(`No route (${activities.length - withRoute})`, "none"),
+        );
+        if (repeated.length) {
+          const sameRoute = document.createElement("optgroup");
+          sameRoute.label = "Same route";
+          for (const [key, group] of repeated) {
+            sameRoute.append(new Option(`${routeOptionLabel(group)} (${group.count})`, key));
+          }
+          routeSelect.append(sameRoute);
+        }
+        const stillValid = current === "" || current === "gps" || current === "none" || groups.has(current);
+        routeSelect.value = stillValid ? current : "";
+        routeSignature = signature;
+      }
+
+      const routeObserver = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          routeObserver.unobserve(entry.target);
+          scheduleRoute(entry.target.dataset.activityId);
+        }
+      }, { rootMargin: "320px" });
+
+      function routeCell(activity) {
+        const cell = document.createElement("div");
+        cell.className = "route";
+        if (activity.startLatitude == null || activity.startLongitude == null) {
+          cell.textContent = "—";
+          return cell;
+        }
+        const activityId = String(activity.activityId);
+        cell.dataset.activityId = activityId;
+        if (!routeCache.has(activityId)) cell.classList.add("route-pending");
+        return cell;
+      }
+
+      function drawRoute(cell, points) {
+        cell.classList.remove("route-pending");
+        cell.replaceChildren();
+        if (!points || points.length < 2) {
+          cell.textContent = "—";
+          return;
+        }
+
+        const latitudes = points.map((point) => point.lat);
+        const longitudes = points.map((point) => point.lon);
+        const minLat = Math.min(...latitudes);
+        const maxLat = Math.max(...latitudes);
+        const minLon = Math.min(...longitudes);
+        const maxLon = Math.max(...longitudes);
+        const midLat = (minLat + maxLat) / 2;
+        const xScale = Math.cos((midLat * Math.PI) / 180);
+        const width = Math.max((maxLon - minLon) * xScale, 1e-9);
+        const height = Math.max(maxLat - minLat, 1e-9);
+        const viewWidth = 100;
+        const viewHeight = 64;
+        const pad = 6;
+        const scale = Math.min((viewWidth - pad * 2) / width, (viewHeight - pad * 2) / height);
+        const offsetX = (viewWidth - width * scale) / 2;
+        const offsetY = (viewHeight - height * scale) / 2;
+
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", `0 0 ${viewWidth} ${viewHeight}`);
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", "Route");
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        line.setAttribute(
+          "points",
+          points
+            .map((point) => {
+              const x = offsetX + (point.lon - minLon) * xScale * scale;
+              const y = offsetY + (maxLat - point.lat) * scale;
+              return `${x.toFixed(1)},${y.toFixed(1)}`;
+            })
+            .join(" "),
+        );
+        svg.append(line);
+        cell.append(svg);
+      }
+
+      function paintRoute(activityId) {
+        const cell = list.querySelector(`[data-activity-id="${activityId}"]`);
+        if (!cell || !routeCache.has(activityId)) return;
+        drawRoute(cell, routeCache.get(activityId));
+      }
+
+      function mountRoutes() {
+        for (const cell of list.querySelectorAll(".route[data-activity-id]")) {
+          const activityId = cell.dataset.activityId;
+          if (routeCache.has(activityId)) drawRoute(cell, routeCache.get(activityId));
+          else routeObserver.observe(cell);
+        }
+      }
+
+      function pumpRoutes() {
+        while (routeActive < 3 && routeWaiters.length) {
+          const activityId = routeWaiters.shift();
+          routeActive += 1;
+          fetch(`/api/activities/${activityId}/route`)
+            .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+            .then(({ ok, data }) => {
+              if (!ok) throw new Error(data.error || "Could not load the route.");
+              routeCache.set(activityId, Array.isArray(data.points) ? data.points : []);
+              paintRoute(activityId);
+            })
+            .catch(() => {
+              const cell = list.querySelector(`[data-activity-id="${activityId}"]`);
+              if (!cell) return;
+              cell.classList.remove("route-pending");
+              cell.textContent = "—";
+            })
+            .finally(() => {
+              routeActive -= 1;
+              routeQueued.delete(activityId);
+              pumpRoutes();
+            });
+        }
+      }
+
+      function scheduleRoute(activityId) {
+        if (!activityId || routeCache.has(activityId) || routeQueued.has(activityId)) return;
+        routeQueued.add(activityId);
+        routeWaiters.push(activityId);
+        pumpRoutes();
+      }
+
+      function metric(label, value) {
+        const node = document.createElement("div");
+        node.className = "metric";
+        const caption = document.createElement("small");
+        caption.textContent = label;
+        node.append(caption, document.createTextNode(value));
+        return node;
+      }
+
+      function renderActivity(activity) {
+        const row = document.createElement("article");
+        const activityId = String(activity.activityId);
+        row.className = marked.has(activityId) ? "activity marked" : "activity";
+        row.tabIndex = 0;
+        row.setAttribute("aria-pressed", marked.has(activityId) ? "true" : "false");
+
+        function toggleMark() {
+          const highlighted = !marked.has(activityId);
+          if (highlighted) marked.add(activityId);
+          else marked.delete(activityId);
+          row.classList.toggle("marked", highlighted);
+          row.setAttribute("aria-pressed", highlighted ? "true" : "false");
+        }
+
+        row.addEventListener("click", toggleMark);
+        row.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          toggleMark();
+        });
+
+        const when = document.createElement("div");
+        when.className = "when";
+        when.textContent = formatWhen(activity.startTimeLocal || activity.startTimeGMT);
+
+        const title = document.createElement("div");
+        title.className = "title";
+        const name = document.createElement("h2");
+        name.className = "name";
+        name.textContent = activity.activityName || "Untitled activity";
+        const type = document.createElement("span");
+        type.className = "type";
+        type.textContent = typeLabel(typeKey(activity));
+        title.append(name, type);
+
+        row.append(
+          when,
+          title,
+          routeCell(activity),
+          metric("Distance", formatDistance(activity.distance)),
+          metric("Time", formatDuration(activity.duration)),
+          metric("Pace", formatPace(activity)),
+          metric("Avg HR", formatHeartRate(activity.averageHR)),
+          metric("Elev", formatElevation(activity.elevationGain)),
+          metric("Cal", formatCalories(activity.calories)),
+        );
+        return row;
+      }
+
+      function render() {
+        syncTypeOptions();
+        syncRouteOptions();
+        const shown = visibleActivities();
+        sortActivities(shown);
+        syncSortButtons();
+        const distance = shown.reduce((sum, activity) => sum + (activity.distance || 0), 0);
+        const duration = shown.reduce((sum, activity) => sum + (activity.duration || 0), 0);
+        const calories = shown.reduce((sum, activity) => sum + (activity.calories || 0), 0);
+
+        const loaded = activities.length > 0;
+        statCount.textContent = loaded ? shown.length.toLocaleString() : "—";
+        statDistance.textContent = shown.length ? formatTotalDistance(distance) : "—";
+        statTime.textContent = shown.length ? formatTotalDuration(duration) : "—";
+        statCalories.textContent = shown.length ? Math.round(calories).toLocaleString() : "—";
+        document.querySelector("#columns").hidden = shown.length === 0;
+        document.querySelector("#list-card").hidden = shown.length === 0;
+
+        routeObserver.disconnect();
+        list.replaceChildren();
+        if (!shown.length && (activities.length || banner.hidden)) {
+          const empty = document.createElement("p");
+          empty.className = "empty";
+          empty.textContent = activities.length
+            ? "No activities match these filters."
+            : loading
+              ? "Loading activities…"
+              : "No activities yet.";
+          list.append(empty);
+        } else if (shown.length) {
+          list.append(...shown.map(renderActivity));
+          mountRoutes();
+        }
+
+        more.hidden = done || loading || activities.length === 0;
+        if (banner.hidden && !loading && activities.length) {
+          const filtered = shown.length !== activities.length;
+          if (!done) {
+            status.textContent = `Showing the latest ${activities.length.toLocaleString()}. Load more for older activities.`;
+          } else if (filtered) {
+            status.textContent = `Showing ${shown.length.toLocaleString()} of ${activities.length.toLocaleString()} activities.`;
+          } else {
+            status.textContent = `${activities.length.toLocaleString()} activities.`;
+          }
+        }
+      }
+
+      function showError(message) {
+        banner.hidden = false;
+        banner.replaceChildren(document.createTextNode(message));
+        status.textContent = "";
+        more.hidden = activities.length === 0 || done;
+        render();
+      }
+
+      function describeFetchError(error) {
+        if (location.protocol === "file:") {
+          return "Open http://localhost:3000 instead of the HTML file. In the project folder, run npm start first.";
+        }
+        if (error && error.message === "Failed to fetch") {
+          return "The page could not reach the local server. In the project folder, run npm start, then open http://localhost:3000.";
+        }
+        return (error && error.message) || "Could not load activities.";
+      }
+
+      async function loadPage() {
+        const response = await fetch(`/api/activities?start=${nextStart}&limit=${PAGE_SIZE}`);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not load activities.");
+        if (!Array.isArray(data)) throw new Error("Unexpected response from the local server.");
+
+        const seen = new Set(activities.map((activity) => activity.activityId));
+        for (const activity of data) {
+          if (!seen.has(activity.activityId)) activities.push(activity);
+        }
+        nextStart += data.length;
+        if (data.length < PAGE_SIZE) done = true;
+        render();
+      }
+
+      async function loadRemaining() {
+        if (loading || done) return;
+        loading = true;
+        more.hidden = true;
+        status.textContent = activities.length
+          ? `Loading older activities… ${activities.length.toLocaleString()} so far`
+          : "Loading activities…";
+        try {
+          do {
+            await loadPage();
+            if (!done && activities.length < AUTO_CAP) {
+              status.textContent = `Loading older activities… ${activities.length.toLocaleString()} so far`;
+            }
+          } while (!done && activities.length < AUTO_CAP);
+          if (!done) status.textContent = `Showing the latest ${activities.length.toLocaleString()} activities.`;
+          render();
+        } catch (error) {
+          showError(describeFetchError(error));
+        } finally {
+          loading = false;
+          render();
+        }
+      }
+
+      if (location.protocol === "file:") {
+        showError(describeFetchError({ message: "Failed to fetch" }));
+      } else {
+        loadRemaining();
+      }
+    </script>
+  </body>
+</html>
